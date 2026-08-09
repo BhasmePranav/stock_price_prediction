@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BTST Screener — NSE India</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --bg:       #0a0e1a;
+    --surface:  #111827;
+    --card:     #161d2e;
+    --border:   #1e2d45;
+    --accent:   #00d4aa;
+    --accent2:  #3b82f6;
+    --red:      #ef4444;
+    --yellow:   #f59e0b;
+    --green:    #22c55e;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --mono:     'JetBrains Mono', monospace;
+    --sans:     'Inter', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 1.1rem; letter-spacing: -0.02em;
+  }
+  .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .header-right { display: flex; align-items: center; gap: 1.5rem; }
+  .scan-time { font-size: 0.75rem; color: var(--muted); font-family: var(--mono); }
+
+  #scan-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  #scan-btn:hover { opacity: 0.85; }
+  #scan-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── Market Banner ── */
+  #market-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 2rem;
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+    font-size: 0.82rem;
+    font-family: var(--mono);
+  }
+  .market-item { display: flex; gap: 8px; align-items: center; }
+  .market-label { color: var(--muted); }
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+  .neutral { color: var(--yellow); }
+
+  /* ── Layout ── */
+  main { padding: 1.5rem 2rem; max-width: 1600px; margin: 0 auto; }
+
+  .tabs {
+    display: flex; gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+    margin-bottom: 1.5rem;
+    width: fit-content;
+  }
+  .tab {
+    padding: 7px 18px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.83rem;
+    font-weight: 500;
+    color: var(--muted);
+    border: none; background: transparent;
+    transition: all 0.15s;
+  }
+  .tab.active { background: var(--accent); color: #000; }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* ── Stats Row ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+  }
+  .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .stat-value { font-size: 1.6rem; font-weight: 700; font-family: var(--mono); }
+  .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+
+  /* ── Table ── */
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--surface); }
+  th {
+    padding: 11px 14px;
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  th:hover { color: var(--text); }
+  td {
+    padding: 11px 14px;
+    font-size: 0.83rem;
+    border-top: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .ticker-cell { font-family: var(--mono); font-weight: 600; color: var(--accent); }
+  .price-cell  { font-family: var(--mono); }
+  .change-cell { font-family: var(--mono); font-weight: 600; }
+
+  /* Score badge */
+  .score-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px; height: 24px;
+    border-radius: 5px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+  .score-high   { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .score-mid    { background: rgba(245,158,11,0.15); color: var(--yellow); border: 1px solid rgba(245,158,11,0.3); }
+  .score-low    { background: rgba(100,116,139,0.15); color: var(--muted); border: 1px solid rgba(100,116,139,0.3); }
+
+  /* Signal tags */
+  .signals-cell { max-width: 280px; }
+  .signal-tag {
+    display: inline-block;
+    font-size: 0.67rem;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin: 2px 2px 2px 0;
+    background: rgba(59,130,246,0.12);
+    color: #93c5fd;
+    border: 1px solid rgba(59,130,246,0.2);
+    white-space: nowrap;
+  }
+  .signal-tag.hot { background: rgba(0,212,170,0.1); color: var(--accent); border-color: rgba(0,212,170,0.2); }
+
+  /* RR badge */
+  .rr-badge {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(59,130,246,0.12);
+    color: #93c5fd;
+  }
+
+  .duration-badge {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .duration-fast  { background: rgba(34,197,94,0.12); color: var(--green); }
+  .duration-mid   { background: rgba(245,158,11,0.12); color: var(--yellow); }
+  .duration-slow  { background: rgba(100,116,139,0.12); color: var(--muted); }
+
+  /* ── Loading overlay ── */
+  #loading {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(10,14,26,0.85);
+    z-index: 999;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+  }
+  #loading.show { display: flex; }
+  .spinner {
+    width: 48px; height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 0.9rem; color: var(--muted); font-family: var(--mono); }
+
+  /* ── Empty state ── */
+  #empty {
+    display: none;
+    text-align: center;
+    padding: 4rem;
+    color: var(--muted);
+  }
+  #empty .icon { font-size: 3rem; margin-bottom: 1rem; }
+  #empty p { font-size: 0.9rem; }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+    td:nth-child(n+8), th:nth-child(n+8) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text">Scanning <span id="loading-count">—</span> NSE stocks…</div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    BTST Screener &nbsp;<span style="color:var(--muted);font-weight:400;font-size:0.85rem;">NSE India</span>
+  </div>
+  <div class="header-right">
+    <span class="scan-time" id="scan-time-label">—</span>
+    <button id="scan-btn" onclick="runScan()">▶ Run Scan</button>
+  </div>
+</header>
+
+<!-- Market Bar -->
+<div id="market-bar">
+  <div class="market-item">
+    <span class="market-label">NIFTY 50</span>
+    <span id="nifty-price">—</span>
+    <span id="nifty-change">—</span>
+  </div>
+  <div class="market-item">
+    <span class="market-label">Market Mood</span>
+    <span id="market-mood">—</span>
+  </div>
+  <div class="market-item">
+    <span class="market-label">Stocks Scanned</span>
+    <span id="total-scanned" style="color:var(--text)">—</span>
+  </div>
+</div>
+
+<!-- Main -->
+<main>
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Top Picks (Score ≥ 50)</div>
+      <div class="stat-value up" id="stat-picks">—</div>
+      <div class="stat-sub">Ready for BTST entry</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg Score</div>
+      <div class="stat-value" id="stat-avg-score" style="color:var(--accent2)">—</div>
+      <div class="stat-sub">Across all scanned</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Volume Surges</div>
+      <div class="stat-value" id="stat-volume" style="color:var(--yellow)">—</div>
+      <div class="stat-sub">Stocks with 2x+ volume</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">MACD Crossovers</div>
+      <div class="stat-value" id="stat-macd" style="color:var(--accent)">—</div>
+      <div class="stat-sub">Bullish today</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('top', this)">⭐ Top Picks</button>
+    <button class="tab" onclick="switchTab('all', this)">📋 All Stocks</button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <div id="empty">
+      <div class="icon">📊</div>
+      <p>Click <strong>Run Scan</strong> to scan NSE stocks for BTST opportunities</p>
+    </div>
+    <table id="result-table" style="display:none">
+      <thead>
+        <tr>
+          <th onclick="sortTable('ticker')">Symbol ↕</th>
+          <th onclick="sortTable('price')">Price ↕</th>
+          <th onclick="sortTable('score')">Score ↕</th>
+          <th onclick="sortTable('day_change')">Day % ↕</th>
+          <th onclick="sortTable('rsi')">RSI ↕</th>
+          <th onclick="sortTable('volume_ratio')">Vol Ratio ↕</th>
+          <th onclick="sortTable('entry')">Entry</th>
+          <th onclick="sortTable('target')">Target</th>
+          <th onclick="sortTable('stop_loss')">Stop Loss</th>
+          <th onclick="sortTable('risk_reward')">R:R ↕</th>
+          <th onclick="sortTable('potential_pct')">Upside % ↕</th>
+          <th onclick="sortTable('days_to_target')">Est. Duration ↕</th>
+          <th>Signals</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+let allData = [];
+let currentTab = 'top';
+let sortKey = 'score';
+let sortDir = -1;
+
+function showLoading(v) {
+  document.getElementById('loading').classList.toggle('show', v);
+  document.getElementById('scan-btn').disabled = v;
+}
+
+async function loadUniverseCount() {
+  try {
+    const res = await fetch('/api/universe');
+    const data = await res.json();
+    document.getElementById('loading-count').textContent = data.count.toLocaleString('en-IN');
+  } catch {
+    document.getElementById('loading-count').textContent = '—';
+  }
+}
+
+async function runScan() {
+  showLoading(true);
+  await loadUniverseCount();
+  document.getElementById('empty').style.display = 'none';
+  document.getElementById('result-table').style.display = 'none';
+
+  try {
+    const res = await fetch('/api/scan');
+    const data = await res.json();
+    allData = data.stocks;
+
+    // Market bar
+    const np = data.market.nifty_change;
+    document.getElementById('nifty-price').textContent = '₹' + data.market.nifty_price.toLocaleString('en-IN');
+    const chgEl = document.getElementById('nifty-change');
+    chgEl.textContent = (np >= 0 ? '+' : '') + np + '%';
+    chgEl.className = np >= 0 ? 'up' : 'down';
+    const moodEl = document.getElementById('market-mood');
+    moodEl.textContent = data.market.sentiment;
+    moodEl.className = data.market.sentiment === 'Bullish' ? 'up' : data.market.sentiment === 'Bearish' ? 'down' : 'neutral';
+    document.getElementById('total-scanned').textContent = data.total_scanned;
+    document.getElementById('scan-time-label').textContent = 'Last scan: ' + data.scan_time;
+
+    // Stats
+    document.getElementById('stat-picks').textContent = data.top_picks.length;
+    const avgScore = Math.round(allData.reduce((s, x) => s + x.score, 0) / allData.length);
+    document.getElementById('stat-avg-score').textContent = avgScore;
+    document.getElementById('stat-volume').textContent = allData.filter(x => x.volume_ratio >= 2).length;
+    document.getElementById('stat-macd').textContent = allData.filter(x => x.macd_crossover).length;
+
+    renderTable();
+  } catch (e) {
+    alert('Scan failed: ' + e.message);
+  } finally {
+    showLoading(false);
+  }
+}
+
+function switchTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+
+function sortTable(key) {
+  if (sortKey === key) sortDir *= -1;
+  else { sortKey = key; sortDir = -1; }
+  renderTable();
+}
+
+function renderTable() {
+  const data = currentTab === 'top'
+    ? allData.filter(x => x.score >= 50)
+    : [...allData];
+
+  data.sort((a, b) => {
+    const av = a[sortKey], bv = b[sortKey];
+    if (typeof av === 'string') return sortDir * av.localeCompare(bv);
+    return sortDir * ((av ?? 0) - (bv ?? 0));
+  });
+
+  const tbody = document.getElementById('table-body');
+
+  if (data.length === 0) {
+    document.getElementById('result-table').style.display = 'none';
+    document.getElementById('empty').style.display = 'block';
+    document.getElementById('empty').querySelector('p').textContent =
+      currentTab === 'top'
+        ? 'No strong BTST candidates today. Market may be weak — check All Stocks tab.'
+        : 'No data yet. Click Run Scan.';
+    return;
+  }
+
+  document.getElementById('empty').style.display = 'none';
+  document.getElementById('result-table').style.display = 'table';
+
+  tbody.innerHTML = data.map(s => {
+    const scoreClass = s.score >= 65 ? 'score-high' : s.score >= 45 ? 'score-mid' : 'score-low';
+    const changeClass = s.day_change >= 0 ? 'up' : 'down';
+    const signals = s.signals.map((sig, i) =>
+      `<span class="signal-tag ${i === 0 ? 'hot' : ''}">${sig}</span>`
+    ).join('');
+    const days = s.days_to_target;
+    const durationClass = days == null ? 'duration-slow'
+      : days <= 1.5 ? 'duration-fast'
+      : days <= 3 ? 'duration-mid'
+      : 'duration-slow';
+
+    return `
+      <tr>
+        <td class="ticker-cell">${s.ticker}</td>
+        <td class="price-cell">₹${s.price.toLocaleString('en-IN')}</td>
+        <td><span class="score-badge ${scoreClass}">${s.score}</span></td>
+        <td class="change-cell ${changeClass}">${s.day_change >= 0 ? '+' : ''}${s.day_change}%</td>
+        <td class="price-cell">${s.rsi}</td>
+        <td class="price-cell ${s.volume_ratio >= 2 ? 'up' : s.volume_ratio >= 1.5 ? 'neutral' : ''}">${s.volume_ratio}x</td>
+        <td class="price-cell">₹${s.entry}</td>
+        <td class="price-cell up">₹${s.target}</td>
+        <td class="price-cell down">₹${s.stop_loss}</td>
+        <td><span class="rr-badge">${s.risk_reward}:1</span></td>
+        <td class="price-cell up">+${s.potential_pct}%</td>
+        <td><span class="duration-badge ${durationClass}" title="Based on 20-day avg daily move">${s.target_duration}</span></td>
+        <td class="signals-cell">${signals}</td>
+      </tr>`;
+  }).join('');
+}
+
+// Auto-show empty on load
+document.getElementById('empty').style.display = 'block';
+loadUniverseCount();
+</script>
+</body>
+</html>
